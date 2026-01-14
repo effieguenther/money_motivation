@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Money Motivation",
+  "version": "1.0",
+  "description": "A Chrome extension to motivate users about money.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "side_panel": {
+    "default_path": "sidebar.html"
+  },
+  "permissions": [
+    "sidePanel"
+  ]
+}

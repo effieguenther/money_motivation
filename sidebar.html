@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <title>Money Motivation Sidebar</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div class="container">
+      <h1>💰 Money Motivation</h1>
+      <div style="margin-bottom: 16px;">
+        <label for="mode-toggle" style="margin-right: 8px;">Mode:</label>
+        <select id="mode-toggle">
+          <option value="stopwatch">Stopwatch</option>
+          <option value="salary">Salary</option>
+        </select>
+      </div>
+      <div id="money-display" style="font-size:2em; color:#27ae60; margin-bottom:20px;">$0.00</div>
+      <div id="stopwatch-inputs">
+        <label for="hourly-wage">Hourly Wage ($):</label>
+        <input type="number" id="hourly-wage" min="0" step="0.01" value="20" style="width:80px; margin-bottom:10px;">
+        <div style="margin-top:10px;">
+          <button id="start-btn">Start</button>
+          <button id="stop-btn">Stop</button>
+        </div>
+      </div>
+      <div id="salary-inputs" style="display:none;">
+        <label for="yearly-salary">Yearly Salary ($):</label>
+        <input type="number" id="yearly-salary" min="0" step="1" value="50000" style="width:100px; margin-bottom:10px;">
+        <div style="margin-top:10px;">
+          <label for="days-per-week">Days per week:</label>
+          <input type="number" id="days-per-week" min="1" max="7" value="5" style="width:60px; margin-bottom:10px;">
+        </div>
+        <div style="margin-top:10px;">
+          <label for="start-time">Start Time:</label>
+          <input type="time" id="start-time" value="09:00">
+        </div>
+        <div style="margin-top:10px;">
+          <label for="end-time">End Time:</label>
+          <input type="time" id="end-time" value="17:00">
+        </div>
+      </div>
+    </div>
+    <script src="sidebar.js"></script>
+  </body>
+</html>

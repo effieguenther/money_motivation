@@ -14,7 +14,7 @@
           <button id="salary-mode-btn" type="button">Salary</button>
         </div>
       </div>
-      <div id="money-display" style="font-size:2.5em; color:#27ae60; margin-bottom:20px;">$0.00</div>
+      <div id="money-display" style="font-size:3.5em; color:#27ae60; margin-bottom:20px;">$0.00</div>
       <div id="stopwatch-inputs">
         <label for="hourly-wage">Hourly Wage ($):</label>
         <input type="number" id="hourly-wage" min="0" step="0.01" value="20" style="width:80px; margin-bottom:10px;">
@@ -22,12 +22,16 @@
         <div style="margin-top:10px;">
           <button id="start-btn">Start</button>
           <button id="stop-btn">Stop</button>
-        </div>
-        <div style="margin-top:10px;">
+          <button id="clear-btn">Clear</button>
           <button id="add-to-bank-btn">Add to bank</button>
         </div>
-        <div style="font-weight: bold; margin-top: 3em;font-size: medium;text-align: left">🐖 Bank</div>
+        <div style="margin-top: 3em;text-align: left; display: flex; align-items: center; justify-content: space-between;">
+          <span style="font-weight: bold; font-size: medium;">🐖 Bank</span>
+          <button id="clear-bank-btn" style="border:none; margin-left:8px;">Clear Bank</button>
+        </div>
+        <hr></hr>
         <div id="bank-rows" style="margin-top:16px;"></div>
+        <div id="bank-total-row" style="margin-top:8px; font-weight:bold;"></div>
       </div>
       <div id="salary-inputs" style="display:none;">
         <label for="yearly-salary">Yearly Salary ($):</label>

@@ -12,7 +12,6 @@ body {
   text-align: center;
 }
 h1 {
-  color: #27ae60;
   font-size: 1.5em;
   margin-bottom: 10px;
 }
@@ -22,8 +21,7 @@ p {
   margin-bottom: 15px;
 }
 button {
-  background: #27ae60;
-  color: #fff;
+  background: #ececec;
   border: none;
   padding: 8px 16px;
   border-radius: 5px;
@@ -36,10 +34,11 @@ button:disabled {
   color: #888;
 }
 button:hover {
-  background: #219150;
+  background: #dddddd;
 }
 button:hover:disabled {
   cursor: default;
+  background: #ccc;
 }
 #mode-toggle-group button {
   background: #ccc;

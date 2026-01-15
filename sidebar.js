@@ -14,6 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const bankRows = document.getElementById('bank-rows');
   const stopwatchModeBtn = document.getElementById('stopwatch-mode-btn');
   const salaryModeBtn = document.getElementById('salary-mode-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const clearBankBtn = document.getElementById('clear-bank-btn');
+  const bankTotalRow = document.getElementById('bank-total-row');
 
   let timer = null;
   let lastTick = null;
@@ -22,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let stopwatchEarned = 0;
   let salaryEarned = 0;
   let modeToggle = 'stopwatch';
+  let bankData = {};
 
   function updateDisplay() {
     if (modeToggle === 'stopwatch') {
@@ -103,15 +107,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function setButtonStates(running) {
     if (running) {
       startBtn.disabled = true;
-      startBtn.style.background = '#ccc';
       stopBtn.disabled = false;
-      stopBtn.style.background = '#27ae60';
       hourlyWageInput.disabled = true;
     } else {
       startBtn.disabled = false;
-      startBtn.style.background = '#27ae60';
       stopBtn.disabled = true;
-      stopBtn.style.background = '#ccc';
       hourlyWageInput.disabled = false;
     }
   }
@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
       updateModeButtons();
       stopSalaryTimer();
       persistData();
-      loadBankDataAndRender();
+      // loadBankDataAndRender();
     }
   });
   salaryModeBtn.addEventListener('click', () => {
@@ -251,12 +251,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // Helper to get today's date string (YYYY-MM-DD)
   function getTodayKey() {
     const now = new Date();
-    return now.toISOString().slice(0, 10);
+    const result = now.toISOString().slice(0, 10);
+    console.log('Today key:', result);
+    return result;
   }
 
   // Helper to format date as 'Mon DD, YYYY'
   function formatDisplayDate(dateStr) {
-    const date = new Date(dateStr);
+    // Parse as local date, not UTC
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const date = new Date(year, month - 1, day); // month is 0-based
     return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -264,47 +268,119 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Render bank rows from storage
-  function renderBankRows(bankData) {
-    bankRows.innerHTML = '';
-    const keys = Object.keys(bankData).sort().reverse();
-    if (keys.length === 0) {
-      const today = getTodayKey();
-      bankRows.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:2px 0;word-break:break-all;"><span>${formatDisplayDate(today)}</span><span>$0.00</span></div>`;
-      return;
-    }
-    keys.forEach(date => {
-      const amount = bankData[date] || 0;
-      bankRows.innerHTML += `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:2px 0;word-break:break-all;"><span>${formatDisplayDate(date)}</span><span>$${amount.toFixed(2)}</span></div>`;
-    });
+  // Helper to format seconds as HH:MM:SS
+  function formatHMS(seconds) {
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 
-  // Load bank data from chrome.storage
+  // Helper to format HH:MM:SS as HH:MM
+  function formatHM(hms) {
+    return hms.split(':').slice(0, 2).join(':');
+  }
+
+  // --- TEST DATA FOR BANK (for UI preview, remove in production) ---
+  function addTestBankData() {
+    if (!window.chrome || !chrome.storage) return;
+    const today = new Date();
+    const testBankData = {};
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      testBankData[key] = { amount: 100 + i * 23.45, time: '00:00:00' }; // Example values
+    }
+    chrome.storage.local.set({ bankData: testBankData }, loadBankDataAndRender);
+  }
+
+  // Render bank rows and total
+  function renderBankRows(bankData) {
+    bankRows.innerHTML = '';
+    let totalAmount = 0;
+    let totalTimeSeconds = 0;
+    const today = getTodayKey();
+    let keys = Object.keys(bankData);
+    let hasToday = keys.includes(today);
+    if (!hasToday) {
+      bankData[today] = { amount: 0, time: '00:00:00' };
+      keys.push(today);
+    }
+    keys = keys.sort().reverse();
+    if (keys.length === 0) {
+      bankRows.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:2px 0;word-break:break-all;"><span>${formatDisplayDate(today)}</span><span>00:00</span><span>$0.00</span></div>`;
+      bankTotalRow.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:2px 0;word-break:break-all;"><span>Total</span><span>00:00</span><span>$0.00</span></div>`;
+      return;
+    }
+    keys.forEach((date, idx) => {
+      let row = bankData[date];
+      let amount, time;
+      if (typeof row === 'number') {
+        amount = row;
+        time = '00:00:00';
+      } else {
+        amount = row.amount || 0;
+        time = row.time || '00:00:00';
+      }
+      totalAmount += amount;
+      // Convert HH:MM:SS to seconds
+      const [h, m, s] = time.split(':').map(Number);
+      totalTimeSeconds += h * 3600 + m * 60 + s;
+      const bg = idx % 2 === 1 ? 'background:#fffbe6;' : '';
+      bankRows.innerHTML += `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:2px 0;word-break:break-all;${bg}"><span>${formatDisplayDate(date)}</span><span>${formatHM(time)}</span><span>$${amount.toFixed(2)}</span></div>`;
+    });
+    // Format total time as HH:MM
+    const totalH = Math.floor(totalTimeSeconds / 3600);
+    const totalM = Math.floor((totalTimeSeconds % 3600) / 60);
+    bankTotalRow.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:2px 0;word-break:break-all;border-top:1px solid #eee;"><span>Total</span><span>${totalH.toString().padStart(2,'0')}:${totalM.toString().padStart(2,'0')}</span><span>$${totalAmount.toFixed(2)}</span></div>`;
+  }
+
+  // Load bank data from chrome.storage (once)
   function loadBankDataAndRender() {
     if (!window.chrome || !chrome.storage) return;
     chrome.storage.local.get(['bankData'], (data) => {
-      renderBankRows(data.bankData || {});
+      bankData = data.bankData || {};
+      if (Object.keys(bankData).length === 0) {
+        addTestBankData();
+      } else {
+        renderBankRows(bankData);
+      }
     });
   }
 
-  // Add to bank handler
+  // Add to bank handler (no storage read)
   addToBankBtn.addEventListener('click', () => {
-    if (!window.chrome || !chrome.storage) return;
-    chrome.storage.local.get(['bankData'], (data) => {
-      const bankData = data.bankData || {};
-      const today = getTodayKey();
-      const addAmount = parseFloat(stopwatchEarned) || 0;
-      if (!bankData[today]) bankData[today] = 0;
-      bankData[today] += addAmount;
-      chrome.storage.local.set({ bankData }, () => {
-        renderBankRows(bankData);
-        stopwatchEarned = 0;
-        elapsedSeconds = 0;
-        updateDisplay();
-        updateTimePassedDisplay();
-        persistData();
-      });
+    const today = getTodayKey();
+    const addAmount = parseFloat(stopwatchEarned) || 0;
+    const timePassed = formatHMS(elapsedSeconds);
+    if (!bankData[today]) bankData[today] = { amount: 0, time: '00:00:00' };
+    bankData[today].amount += addAmount;
+    bankData[today].time = timePassed;
+    chrome.storage.local.set({ bankData }, () => {
+      renderBankRows(bankData);
+      stopwatchEarned = 0;
+      elapsedSeconds = 0;
+      updateDisplay();
+      updateTimePassedDisplay();
+      persistData();
     });
+  });
+
+  // Clear bank handler
+  clearBankBtn.addEventListener('click', () => {
+    bankData = {};
+    chrome.storage.local.set({ bankData }, () => {
+      renderBankRows(bankData);
+    });
+  });
+
+  clearBtn.addEventListener('click', () => {
+    stopwatchEarned = 0;
+    elapsedSeconds = 0;
+    updateDisplay();
+    updateTimePassedDisplay();
+    persistData();
   });
 
   // On load

@@ -3,7 +3,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const hourlyWageInput = document.getElementById('hourly-wage');
   const startBtn = document.getElementById('start-btn');
   const stopBtn = document.getElementById('stop-btn');
-  const modeToggle = document.getElementById('mode-toggle');
   const stopwatchInputs = document.getElementById('stopwatch-inputs');
   const salaryInputs = document.getElementById('salary-inputs');
   const yearlySalaryInput = document.getElementById('yearly-salary');
@@ -13,6 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const timePassedDisplay = document.getElementById('time-passed-display');
   const addToBankBtn = document.getElementById('add-to-bank-btn');
   const bankRows = document.getElementById('bank-rows');
+  const stopwatchModeBtn = document.getElementById('stopwatch-mode-btn');
+  const salaryModeBtn = document.getElementById('salary-mode-btn');
 
   let timer = null;
   let lastTick = null;
@@ -20,9 +21,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let elapsedSeconds = 0;
   let stopwatchEarned = 0;
   let salaryEarned = 0;
+  let modeToggle = 'stopwatch';
 
   function updateDisplay() {
-    if (modeToggle.value === 'stopwatch') {
+    if (modeToggle === 'stopwatch') {
       moneyDisplay.textContent = `$${stopwatchEarned.toFixed(2)}`;
     } else {
       moneyDisplay.textContent = `$${salaryEarned.toFixed(2)}`;
@@ -56,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (typeof data.startTime !== 'undefined') startTimeInput.value = data.startTime;
       if (typeof data.endTime !== 'undefined') endTimeInput.value = data.endTime;
       if (typeof data.mode !== 'undefined') {
-        modeToggle.value = data.mode;
+        modeToggle = data.mode;
         if (data.mode === 'salary') {
           startSalaryTimer();
         }
@@ -64,6 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
       updateDisplay();
       updateTimePassedDisplay();
       updateModeUI();
+      updateModeButtons();
     });
   }
 
@@ -75,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
       elapsedSeconds,
       stopwatchEarned,
       salaryEarned,
-      mode: modeToggle.value,
+      mode: modeToggle,
       yearlySalary: yearlySalaryInput.value,
       daysPerWeek: daysPerWeekInput.value,
       startTime: startTimeInput.value,
@@ -114,12 +117,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateModeUI() {
-    if (modeToggle.value === 'stopwatch') {
+    if (modeToggle === 'stopwatch') {
       stopwatchInputs.style.display = '';
       salaryInputs.style.display = 'none';
     } else {
       stopwatchInputs.style.display = 'none';
       salaryInputs.style.display = '';
+    }
+  }
+
+  // Helper to set selected mode button
+  function updateModeButtons() {
+    if (modeToggle === 'stopwatch') {
+      stopwatchModeBtn.classList.add('selected');
+      salaryModeBtn.classList.remove('selected');
+    } else {
+      salaryModeBtn.classList.add('selected');
+      stopwatchModeBtn.classList.remove('selected');
     }
   }
 
@@ -191,15 +205,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   hourlyWageInput.addEventListener('change', resetStopwatchData);
 
-  modeToggle.addEventListener('change', () => {
-    updateModeUI();
-    updateDisplay(); // Ensure correct earned value is shown after mode switch
-    if (modeToggle.value === 'salary') {
-      startSalaryTimer();
-    } else {
+  // Button click handlers
+  stopwatchModeBtn.addEventListener('click', () => {
+    if (modeToggle !== 'stopwatch') {
+      modeToggle = 'stopwatch';
+      updateModeUI();
+      updateDisplay();
+      updateModeButtons();
       stopSalaryTimer();
+      persistData();
+      loadBankDataAndRender();
     }
-    persistData();
+  });
+  salaryModeBtn.addEventListener('click', () => {
+    if (modeToggle !== 'salary') {
+      modeToggle = 'salary';
+      updateModeUI();
+      updateDisplay();
+      updateModeButtons();
+      startSalaryTimer();
+      persistData();
+    }
   });
 
   [yearlySalaryInput, startTimeInput, endTimeInput, daysPerWeekInput].forEach(input => {
@@ -212,7 +238,6 @@ document.addEventListener('DOMContentLoaded', () => {
   daysPerWeekInput.addEventListener('change', persistData);
   startTimeInput.addEventListener('change', persistData);
   endTimeInput.addEventListener('change', persistData);
-  modeToggle.addEventListener('change', persistData);
 
   // Reset stopwatch data on mode change or wage change
   function resetStopwatchData() {
@@ -229,18 +254,28 @@ document.addEventListener('DOMContentLoaded', () => {
     return now.toISOString().slice(0, 10);
   }
 
+  // Helper to format date as 'Mon DD, YYYY'
+  function formatDisplayDate(dateStr) {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit'
+    });
+  }
+
   // Render bank rows from storage
   function renderBankRows(bankData) {
     bankRows.innerHTML = '';
     const keys = Object.keys(bankData).sort().reverse();
     if (keys.length === 0) {
       const today = getTodayKey();
-      bankRows.innerHTML = `<div style="display:flex;justify-content:space-between;"><span>${today}</span><span>$0.00</span></div>`;
+      bankRows.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:2px 0;word-break:break-all;"><span>${formatDisplayDate(today)}</span><span>$0.00</span></div>`;
       return;
     }
     keys.forEach(date => {
       const amount = bankData[date] || 0;
-      bankRows.innerHTML += `<div style="display:flex;justify-content:space-between;"><span>${date}</span><span>$${amount.toFixed(2)}</span></div>`;
+      bankRows.innerHTML += `<div style="display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;padding:2px 0;word-break:break-all;"><span>${formatDisplayDate(date)}</span><span>$${amount.toFixed(2)}</span></div>`;
     });
   }
 
@@ -272,20 +307,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Also render on load
-  loadBankDataAndRender();
-
-  // Re-render bank rows when mode changes to stopwatch
-  modeToggle.addEventListener('change', () => {
-    if (modeToggle.value === 'stopwatch') loadBankDataAndRender();
-  });
-
-  // Load data on startup
+  // On load
+  loadBankDataAndRender()
   loadPersistedData();
   updateModeUI();
   setButtonStates(false);
   updateDisplay();
-
+  updateModeButtons();
   if (modeToggle.value === 'salary') {
     startSalaryTimer();
   }

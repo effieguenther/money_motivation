@@ -7,13 +7,12 @@
   </head>
   <body>
     <div class="container">
-      <h1>💰 Money Motivation</h1>
-      <div style="margin-bottom: 16px;">
-        <label for="mode-toggle" style="margin-right: 8px;">Mode:</label>
-        <select id="mode-toggle">
-          <option value="stopwatch">Stopwatch</option>
-          <option value="salary">Salary</option>
-        </select>
+      <div style="display: flex;justify-content: space-between;align-items: center;margin-bottom: 3em;">
+        <h1>💰 Money Motivation</h1>
+        <div id="mode-toggle-group" style="display: flex; justify-content: center;">
+          <button id="stopwatch-mode-btn" type="button">Hourly</button>
+          <button id="salary-mode-btn" type="button">Salary</button>
+        </div>
       </div>
       <div id="money-display" style="font-size:2.5em; color:#27ae60; margin-bottom:20px;">$0.00</div>
       <div id="stopwatch-inputs">
@@ -27,6 +26,7 @@
         <div style="margin-top:10px;">
           <button id="add-to-bank-btn">Add to bank</button>
         </div>
+        <div style="font-weight: bold; margin-top: 3em;font-size: medium;text-align: left">🐖 Bank</div>
         <div id="bank-rows" style="margin-top:16px;"></div>
       </div>
       <div id="salary-inputs" style="display:none;">

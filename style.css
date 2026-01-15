@@ -5,7 +5,6 @@ body {
   padding: 0;
 }
 .container {
-  width: 100%;
   padding: 20px;
   background: #fff;
   border-radius: 10px;
@@ -14,7 +13,7 @@ body {
 }
 h1 {
   color: #27ae60;
-  font-size: 1.4em;
+  font-size: 1.5em;
   margin-bottom: 10px;
 }
 p {
@@ -41,4 +40,37 @@ button:hover {
 }
 button:hover:disabled {
   cursor: default;
+}
+#mode-toggle-group button {
+  background: #ccc;
+  color: #fff;
+  border: none;
+  padding: 8px 20px;
+  cursor: pointer;
+  font-size: 1em;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+#stopwatch-mode-btn {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px
+}
+#salary-mode-btn {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+#mode-toggle-group button.selected {
+  background: #2980b9;
+  color: #fff;
+}
+#mode-toggle-group button:not(.selected) {
+  background: #ccc;
+  color: #fff;
+}
+#mode-toggle-group button:focus {
+  outline: none;
 }

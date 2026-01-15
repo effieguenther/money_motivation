@@ -10,23 +10,89 @@ document.addEventListener('DOMContentLoaded', () => {
   const startTimeInput = document.getElementById('start-time');
   const endTimeInput = document.getElementById('end-time');
   const daysPerWeekInput = document.getElementById('days-per-week');
+  const timePassedDisplay = document.getElementById('time-passed-display');
+  const addToBankBtn = document.getElementById('add-to-bank-btn');
+  const bankRows = document.getElementById('bank-rows');
 
   let timer = null;
-  let earned = 0;
   let lastTick = null;
   let salaryTimer = null;
+  let elapsedSeconds = 0;
+  let stopwatchEarned = 0;
+  let salaryEarned = 0;
 
   function updateDisplay() {
-    moneyDisplay.textContent = `$${earned.toFixed(2)}`;
+    if (modeToggle.value === 'stopwatch') {
+      moneyDisplay.textContent = `$${stopwatchEarned.toFixed(2)}`;
+    } else {
+      moneyDisplay.textContent = `$${salaryEarned.toFixed(2)}`;
+    }
+  }
+
+  function formatTime(seconds) {
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  function updateTimePassedDisplay() {
+    timePassedDisplay.textContent = `Time Passed: ${formatTime(elapsedSeconds)}`;
+  }
+
+  // Load persisted data from chrome.storage
+  function loadPersistedData() {
+    if (!window.chrome || !chrome.storage) return;
+    chrome.storage.local.get([
+      'hourlyWage', 'elapsedSeconds', 'stopwatchEarned', 'salaryEarned', 'mode',
+      'yearlySalary', 'daysPerWeek', 'startTime', 'endTime'
+    ], (data) => {
+      if (typeof data.hourlyWage !== 'undefined') hourlyWageInput.value = data.hourlyWage;
+      if (typeof data.elapsedSeconds !== 'undefined') elapsedSeconds = data.elapsedSeconds;
+      if (typeof data.stopwatchEarned !== 'undefined') stopwatchEarned = data.stopwatchEarned;
+      if (typeof data.salaryEarned !== 'undefined') salaryEarned = data.salaryEarned;
+      if (typeof data.yearlySalary !== 'undefined') yearlySalaryInput.value = data.yearlySalary;
+      if (typeof data.daysPerWeek !== 'undefined') daysPerWeekInput.value = data.daysPerWeek;
+      if (typeof data.startTime !== 'undefined') startTimeInput.value = data.startTime;
+      if (typeof data.endTime !== 'undefined') endTimeInput.value = data.endTime;
+      if (typeof data.mode !== 'undefined') {
+        modeToggle.value = data.mode;
+        if (data.mode === 'salary') {
+          startSalaryTimer();
+        }
+      }
+      updateDisplay();
+      updateTimePassedDisplay();
+      updateModeUI();
+    });
+  }
+
+  // Save data to chrome.storage
+  function persistData() {
+    if (!window.chrome || !chrome.storage) return;
+    chrome.storage.local.set({
+      hourlyWage: hourlyWageInput.value,
+      elapsedSeconds,
+      stopwatchEarned,
+      salaryEarned,
+      mode: modeToggle.value,
+      yearlySalary: yearlySalaryInput.value,
+      daysPerWeek: daysPerWeekInput.value,
+      startTime: startTimeInput.value,
+      endTime: endTimeInput.value
+    });
   }
 
   function tick() {
     const now = Date.now();
     if (lastTick) {
       const seconds = (now - lastTick) / 1000;
+      elapsedSeconds += seconds;
       const hourly = parseFloat(hourlyWageInput.value) || 0;
-      earned += (hourly / 3600) * seconds;
+      stopwatchEarned += (hourly / 3600) * seconds;
       updateDisplay();
+      updateTimePassedDisplay();
+      persistData();
     }
     lastTick = now;
   }
@@ -37,11 +103,13 @@ document.addEventListener('DOMContentLoaded', () => {
       startBtn.style.background = '#ccc';
       stopBtn.disabled = false;
       stopBtn.style.background = '#27ae60';
+      hourlyWageInput.disabled = true;
     } else {
       startBtn.disabled = false;
       startBtn.style.background = '#27ae60';
       stopBtn.disabled = true;
       stopBtn.style.background = '#ccc';
+      hourlyWageInput.disabled = false;
     }
   }
 
@@ -72,7 +140,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const start = startTimeInput.value;
     const end = endTimeInput.value;
     if (!yearly || !start || !end || !daysPerWeek) {
-      moneyDisplay.textContent = "$0.00";
+      salaryEarned = 0;
+      updateDisplay();
       return;
     }
     const weekly = yearly / 52;
@@ -85,7 +154,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (totalSeconds > 0) {
       earned = daily * (secondsWorked / totalSeconds);
     }
-    moneyDisplay.textContent = `$${earned.toFixed(2)}`;
+    salaryEarned = earned;
+    updateDisplay();
   }
 
   function startSalaryTimer() {
@@ -119,24 +189,99 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  hourlyWageInput.addEventListener('change', () => {
-    earned = 0;
-    updateDisplay();
-  });
+  hourlyWageInput.addEventListener('change', resetStopwatchData);
 
   modeToggle.addEventListener('change', () => {
     updateModeUI();
+    updateDisplay(); // Ensure correct earned value is shown after mode switch
     if (modeToggle.value === 'salary') {
       startSalaryTimer();
     } else {
       stopSalaryTimer();
     }
+    persistData();
   });
 
   [yearlySalaryInput, startTimeInput, endTimeInput, daysPerWeekInput].forEach(input => {
     input.addEventListener('change', updateSalaryDisplay);
   });
 
+  // Update persist on relevant changes
+  hourlyWageInput.addEventListener('change', persistData);
+  yearlySalaryInput.addEventListener('change', persistData);
+  daysPerWeekInput.addEventListener('change', persistData);
+  startTimeInput.addEventListener('change', persistData);
+  endTimeInput.addEventListener('change', persistData);
+  modeToggle.addEventListener('change', persistData);
+
+  // Reset stopwatch data on mode change or wage change
+  function resetStopwatchData() {
+    stopwatchEarned = 0;
+    elapsedSeconds = 0;
+    updateDisplay();
+    updateTimePassedDisplay();
+    persistData();
+  }
+
+  // Helper to get today's date string (YYYY-MM-DD)
+  function getTodayKey() {
+    const now = new Date();
+    return now.toISOString().slice(0, 10);
+  }
+
+  // Render bank rows from storage
+  function renderBankRows(bankData) {
+    bankRows.innerHTML = '';
+    const keys = Object.keys(bankData).sort().reverse();
+    if (keys.length === 0) {
+      const today = getTodayKey();
+      bankRows.innerHTML = `<div style="display:flex;justify-content:space-between;"><span>${today}</span><span>$0.00</span></div>`;
+      return;
+    }
+    keys.forEach(date => {
+      const amount = bankData[date] || 0;
+      bankRows.innerHTML += `<div style="display:flex;justify-content:space-between;"><span>${date}</span><span>$${amount.toFixed(2)}</span></div>`;
+    });
+  }
+
+  // Load bank data from chrome.storage
+  function loadBankDataAndRender() {
+    if (!window.chrome || !chrome.storage) return;
+    chrome.storage.local.get(['bankData'], (data) => {
+      renderBankRows(data.bankData || {});
+    });
+  }
+
+  // Add to bank handler
+  addToBankBtn.addEventListener('click', () => {
+    if (!window.chrome || !chrome.storage) return;
+    chrome.storage.local.get(['bankData'], (data) => {
+      const bankData = data.bankData || {};
+      const today = getTodayKey();
+      const addAmount = parseFloat(stopwatchEarned) || 0;
+      if (!bankData[today]) bankData[today] = 0;
+      bankData[today] += addAmount;
+      chrome.storage.local.set({ bankData }, () => {
+        renderBankRows(bankData);
+        stopwatchEarned = 0;
+        elapsedSeconds = 0;
+        updateDisplay();
+        updateTimePassedDisplay();
+        persistData();
+      });
+    });
+  });
+
+  // Also render on load
+  loadBankDataAndRender();
+
+  // Re-render bank rows when mode changes to stopwatch
+  modeToggle.addEventListener('change', () => {
+    if (modeToggle.value === 'stopwatch') loadBankDataAndRender();
+  });
+
+  // Load data on startup
+  loadPersistedData();
   updateModeUI();
   setButtonStates(false);
   updateDisplay();
